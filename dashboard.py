@@ -7,7 +7,6 @@ import nh3
 st.title("IGS Dashboard: California Census Tracts")
 st.markdown("Visualize social and economic indicators for low and high-income neighborhoods.")
 
-@st.cache_data
 def login_to_api(username, password, api_url="http://localhost:8000/token"):
     try:
         response = requests.post(api_url,data={"username": username, "password": password})

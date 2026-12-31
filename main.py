@@ -7,16 +7,21 @@ from passlib.context import CryptContext
 from datetime import datetime, timedelta
 from typing import List
 import nh3
-from database import CensusTract, get_db
+from database import CensusTract, get_db, init_db
 from dotenv import load_dotenv
 import os
 
 load_dotenv()
+init_db()
 app = FastAPI(title="IGS API")
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="token")
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 SECRET_KEY = os.getenv("JWT_SECRET_KEY")
 ALGORITHM = os.getenv("JWT_ALGORITHM")
+ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD")
+if not SECRET_KEY or not ALGORITHM or not ADMIN_PASSWORD:
+    raise RuntimeError("Set the value listed in .env.example in your .env file")
+
 ACCESS_TOKEN_EXPIRE_MINUTES = 30
 
 class User(BaseModel):
@@ -38,7 +43,7 @@ class CensusTractModel(BaseModel):
 users_db = {
     "admin":{
         "username": "admin",
-        "hashed_password": pwd_context.hash("securepassword123")
+        "hashed_password": pwd_context.hash(ADMIN_PASSWORD)
     }
 }
 
@@ -83,7 +88,7 @@ async def get_tracts(current_user: str = Depends(get_current_user), db: Session 
         } for t in tracts
     ]
 
-@app.get("/tracts/{census_tract}")
+@app.get("/tracts/{census_tract}", response_model=CensusTractModel)
 async def get_one_tract(census_tract: str, current_user: str = Depends(get_current_user), db: Session = Depends(get_db)):
     tract = (db.query(CensusTract).filter(CensusTract.census_tract == census_tract).first())
     if tract is None:
@@ -93,7 +98,8 @@ async def get_one_tract(census_tract: str, current_user: str = Depends(get_curre
         "census_tract": nh3.clean(tract.census_tract),
         "inclusion_score": tract.inclusion_score,
         "growth_score": tract.growth_score,
-        "community_score": tract.community_score
+        "community_score": tract.community_score,
+        "economy_score": tract.economy_score,
     }
 
     return tract_data

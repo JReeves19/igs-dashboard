@@ -1,10 +1,12 @@
+import os
 from fastapi.testclient import TestClient
 from main import app, create_access_token
+
 
 client = TestClient(app)
 
 def test_login_success():
-    response = client.post("/token", data={"username": "admin", "password": "securepassword123"})
+    response = client.post("/token", data={"username": "admin", "password": os.environ["ADMIN_PASSWORD"]})
     assert response.status_code == 200
     assert "access_token" in response.json()
 

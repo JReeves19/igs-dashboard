@@ -3,6 +3,7 @@ from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import sessionmaker
 import pandas as pd
 import nh3
+import os
 
 Base = declarative_base()
 engine = create_engine('sqlite:///igs_data.db')
@@ -19,11 +20,11 @@ class CensusTract(Base):
 Base.metadata.create_all(engine)
 
 def init_db():
-    first_df = pd.read_csv("igs_data.csv", dtype={"census_tract": str})
-    second_df = pd.read_csv("igs_data_update.csv", dtype={"census_tract": str})
+    frames = [pd.read_csv("igs_data.csv", dtype={"census_tract": str})]
+    if os.path.exists("igs_data_update.csv"):
+        frames.append(pd.read_csv("igs_data_update.csv", dtype={"census_tract": str}))
 
-    # Combine the two files then keep only the first row for each tract
-    combined_df = pd.concat([first_df, second_df], ignore_index=True)
+    combined_df = pd.concat(frames, ignore_index=True)
     combined_df = combined_df.drop_duplicates(subset="census_tract")
 
     with sessionmaker(bind=engine)() as session:
@@ -39,7 +40,7 @@ def init_db():
                     inclusion_score=row["inclusion_score"],
                     growth_score=row["growth_score"],
                     economy_score=row["economy_score"],
-                    community_score=row["community_score",]
+                    community_score=row["community_score"]
                 )
             )
             seen_tracts.add(tract_id)
